@@ -41,11 +41,34 @@ hash at startup and compare it with the code you think is running.
 The closing image, stale builds impersonating stubborn bugs, makes
 the rule recallable mid-incident, and it is high-leverage: one
 ten-second check can end an hours-long false debugging session.
+
+Revision critique (this pass): that line has a hole. A commit hash
+only proves which commit was checked out; it says nothing about
+uncommitted edits, and an unrestarted worker can print a matching
+hash from an old start while still running pre-fix code in memory.
+So the proof needs a second, independent witness: the process
+start time. If the process started before your latest change, no
+hash can save it. Draft V2 adds start time and makes the comparison
+explicit ("compare both with your latest save"), keeping the
+closing image. Checking whether it still fits and still reads as
+one breath.
+
+V2 measured 204 characters — over the 200 gate — and "latest save"
+is fuzzy (a save is not a commit, and neither witness is compared
+against a named thing). V3 cuts "correct-looking" (the symptom
+"a fix changes nothing" already implies it should have worked) and
+states the failure condition precisely instead of asking for a
+vague comparison: hash differs, or start time predates the change.
+Either one alone convicts the stale build; that OR is the actual
+decision rule a debugger needs mid-incident. The closing contrast
+(stale build, not stubborn bug) keeps the recall hook in fewer
+words than "love impersonating". V3 measured 196 characters, one
+sentence, inside the 200 gate — final.
 """
 
 import os
 
-LINE = 'If a correct-looking fix changes nothing, stop editing and prove the running process loaded it—log the commit hash at startup; stale builds love impersonating stubborn bugs.'
+LINE = "If a fix changes nothing, stop editing: make the running process print its commit hash and start time—if the hash differs or the start predates your change, it's a stale build, not a stubborn bug."
 
 
 def main() -> None:
